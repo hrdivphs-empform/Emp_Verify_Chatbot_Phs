@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>XÁC THỰC NHÂN VIÊN PHS</title>
+  <style>
+    body { 
+      font-family: Arial; 
+      padding: 20px; 
+      max-width: 420px; 
+      margin: auto; 
+      background: #f8f8f8;
+    }
+    h2 { color: #0a8754; }
+    label { font-weight: bold; margin-top: 15px; display: block; }
+    input {
+      padding: 10px; 
+      width: 100%; 
+      margin-top: 5px; 
+      border: 1px solid #ccc; 
+      border-radius: 5px;
+    }
+    button {
+      padding: 12px;
+      margin-top: 20px;
+      width: 100%; 
+      background: #0a8754; 
+      color: white; 
+      border: none; 
+      cursor: pointer;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    .msg {
+      margin-top: 20px;
+      padding: 12px;
+      border-radius: 5px;
+      display: none;
+      font-weight: bold;
+    }
+    .success { background: #daf5dc; color: #0a7e43; }
+    .error { background: #ffd6d6; color: #a80000; }
+  </style>
+</head>
+
+<body>
+  <h2>XÁC THỰC NHÂN VIÊN PHS</h2>
+  <p>Vui lòng nhập thông tin để xác nhận bạn là nhân viên PHS.</p>
+
+  <form id="verifyForm">
+    <label>Họ tên</label>
+    <input type="text" id="name" required>
+
+    <label>Mã nhân viên</label>
+    <input type="text" id="employeeId" required>
+
+    <button type="submit" id="submitBtn">Xác nhận</button>
+  </form>
+
+  <div id="messageBox" class="msg"></div>
+
+  <script>
+    // ====== LẤY ZALOID TỪ URL ======
+    const urlParams = new URLSearchParams(window.location.search);
+    const zaloId = urlParams.get("zaloId");
+
+    if (!zaloId) {
+      alert("Không tìm thấy ZaloID. Vui lòng mở lại link từ chatbot.");
+    }
+
+    // ====== URL webhook n8n của bà ======
+    const WEBHOOK_URL = "https://n8n.phs.vn/webhook/chatbot-confirmation";  
+    // đổi thành production URL khi deploy nha
+
+    const form = document.getElementById("verifyForm");
+    const messageBox = document.getElementById("messageBox");
+    const submitBtn = document.getElementById("submitBtn");
+
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const employeeId = document.getElementById("employeeId").value.trim();
+
+      // Disable button khi đang gửi
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Đang gửi...";
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            zaloId: zaloId,
+            name: name,
+            employeeId: employeeId
+          })
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        // Hiển thị thông báo
+        messageBox.style.display = "block";
+
+        if (response.ok) {
+          messageBox.className = "msg success";
+          messageBox.innerText = "Xác minh thành công! Bạn có thể quay lại Zalo để tiếp tục.";
+        } else {
+          messageBox.className = "msg error";
+          messageBox.innerText = "Không thể xác minh. Vui lòng thử lại hoặc liên hệ HR.";
+        }
+
+      } catch (error) {
+        messageBox.style.display = "block";
+        messageBox.className = "msg error";
+        messageBox.innerText = "Lỗi kết nối. Vui lòng thử lại sau.";
+      }
+
+      // Enable button lại
+      submitBtn.disabled = false;
+      submitBtn.innerText = "Xác nhận";
+    });
+  </script>
+</body>
+</html>
+
